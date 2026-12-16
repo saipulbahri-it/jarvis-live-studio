@@ -185,7 +185,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.allowed(): return self.send(403,{'error':'Origin ditolak'})
         path=urlsplit(self.path).path
-        if path=='/api/session': return self.send(200,{'token':TOKEN,'version':'0.4.0'})
+        if path=='/api/session': return self.send(200,{'token':TOKEN,'version':'0.4.1'})
         files={'/':'index.html','/overlay':'overlay.html','/app.js':'app.js','/style.css':'style.css','/overlay.js':'overlay.js','/avatar.js':'avatar.js','/video-avatar.js':'video-avatar.js','/portrait.webp':'portrait.webp','/live-avatar.js':'live-avatar.js','/live-relay.js':'live-relay.js','/video-library.js':'video-library.js','/vendor/livekit-client.umd.min.js':'vendor/livekit-client.umd.min.js'}
         if path not in files: return self.send(404,{'error':'Not found'})
         p=ROOT/files[path]
@@ -199,6 +199,7 @@ class Handler(BaseHTTPRequestHandler):
             d=json.loads(self.rfile.read(n)); route=urlsplit(self.path).path
             if route=='/api/live/start': out=LIVE.start(d)
             elif route=='/api/live/stop': out=LIVE.stop(d)
+            elif route=='/api/live/check': out=LIVE.check(d)
             elif route=='/api/neural/health': out=neural_health(d)
             elif route=='/api/neural/render': out=neural_render(d)
             elif route=='/api/avatar/start': out=avatar_start(d)

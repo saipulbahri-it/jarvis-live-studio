@@ -1,4 +1,29 @@
-# JARVIS 0.4 — MacBook M1 · Interactive Digital Human
+# JARVIS 0.4.1 — LiveAvatar LITE Free/Sandbox update (M1)
+
+## Uji gratis: mulai di sini
+
+Periksa paket, saldo kredit, dan API key di dashboard akun masing-masing. Dashboard tidak memiliki konsol Sandbox LITE. Mode Sandbox API menggunakan Wayne (`dd73ea75-1218-4ef3-92ce-606d5f7fbc0a`), durasi sekitar satu menit dan tidak mengurangi kredit menurut dokumentasi. Mode reguler Free memiliki maksimum dua menit, satu sesi bersamaan, watermark, biaya LITE 1 kredit/menit dari kuota. Jangan membeli atau upgrade untuk tes ini.
+
+1. Tutup Jarvis versi lama. Ekstrak paket ini. Instal Python 3.10+ dan Node.js LTS Apple Silicon jika belum ada.
+2. Buka https://app.liveavatar.com/developers → Create new API key. Key harus dibuat sendiri di akun; jangan kirim ke chat atau simpan dalam file.
+3. Opsional: klik `Check-LiveAvatar.command` atau `python3 check_liveavatar.py`. Input key tersembunyi. Script memeriksa kredit secara read-only; ketik SANDBOX hanya bila ingin menguji token/start/stop segera. Tes CLI tidak menghubungkan WebRTC atau audio.
+4. Jalankan `Setup-LiveAvatar.command` sekali (mengunduh SDK LiveKit), lalu `Start-Jarvis.command`. Jika macOS menolak launcher, gunakan Terminal di folder ini: `bash Setup-LiveAvatar.command`, kemudian `python3 server.py`.
+5. Configuration: pilih macOS local voice (say), nama suara dari `say -v '?'` atau biarkan default; Save settings. Tidak perlu menjalankan Ollama untuk tes suara tetap.
+6. Live Studio → Avatar engine → LiveAvatar interactive video. Masukkan API key di kolom password (hanya sesi). Klik Check API / credits. Biarkan Sandbox dicentang, izinkan pengiriman audio cloud, klik Connect live avatar.
+7. Setelah Connected, klik Test API voice. Pastikan video bergerak, suara terdengar, dan log mencatat `LITE speak_ended received`. Browser mungkin meminta klik untuk autoplay. Klik Disconnect segera setelah tes. Server mencoba stop otomatis setelah 55 detik dari token; UI juga memiliki timer, namun koneksi jaringan atau provider dapat menyebabkan stop gagal. Jika gagal, periksa dashboard. Timer UI bersifat estimasi.
+8. Untuk uji dengan Daniel, setelah Sandbox berhasil: matikan Sandbox dan centang izin kredit reguler. ID bawaan berasal dari URL preset dashboard sebelumnya, `cef6194c-b58d-41dc-8410-c39e344b0313`, belum divalidasi sebagai API avatar_id; jika ditolak, gunakan ID resmi yang terdaftar di akun. Sesi reguler menggunakan kuota gratis dan server mencoba stop pada 105 detik. Tidak ada pembelian otomatis. Jangan ulangi otomatis jika gagal.
+9. Untuk uji jawaban model, jalankan Ollama, pilih model, dan kirim pesan. Setelah jawaban, audio TTS dikirim ke avatar. Untuk komentar gunakan Test comment dan balas manual. Output OBS hanya relay video; audio dari control tab. Lihat bagian lama di bawah.
+
+## Hasil QA update
+
+- 26 tes Python lulus (HTTP/provider simulasi, kredit read-only, kontrak token/start/stop, izin reguler, timer, model lama).
+- `node tests/test_lite_protocol.cjs` lulus (mock PCM chunk, speak_end dan interrupt), semua JS lolos pemeriksaan sintaks.
+- Browser smoke: ERR_BLOCKED_BY_ADMINISTRATOR pada localhost; tidak diuji end-to-end. API LiveAvatar nyata belum dipanggil dengan key; belum ada key di akun. Tidak ada kredit LiveAvatar yang terpakai dari tes kode. Tidak ada paket dibeli.
+- Untuk tes ulang: `python3 -m unittest discover -s tests -v` dan `node tests/test_lite_protocol.cjs`.
+- Foto pribadi tidak disertakan; foto tidak dikirim saat Sandbox. SDK tidak dibundel, model lokal dan MP4 tidak dibundel. Ini bukan aplikasi native dan belum tervalidasi pada M1.
+
+## Dokumentasi dasar v0.4 (sebagian instruksi LiveAvatar digantikan oleh panduan di atas)
+
 
 Ini adalah source code **release kandidat**, Python + browser lokal. Bukan aplikasi native .app, bukan paket model AI, dan belum tervalidasi pada perangkat MacBook M1. Folder static menggunakan aset demo non-pribadi. Dokumentasi v0.3 ada di README-v03.md untuk opsi lama.
 
