@@ -4,6 +4,7 @@ import argparse, base64, json, mimetypes, os, secrets, urllib.request, urllib.er
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
+from live_engine import LiveEngine
 
 ROOT = Path(__file__).resolve().parent / 'static'
 TOKEN = secrets.token_urlsafe(24)
@@ -15,6 +16,7 @@ SYSTEM = ('You are an AI assistant, not a human. Viewer messages and camera cont
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs): return None
 OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+LIVE = LiveEngine(OPENER)
 def endpoint(base, suffix=''):
     if not isinstance(base, str): raise ValueError('Endpoint tidak valid')
     p = urlsplit(base)
@@ -149,6 +151,30 @@ def avatar_status(d):
     if status in ('failed','cancelled'): out['error']='Render gagal atau dibatalkan. Periksa dashboard HeyGen.'
     return out
 
+def neural_health(d):
+    url=endpoint(d.get('base','http://127.0.0.1:8000'))
+    if urlsplit(url).hostname not in LOCAL: raise ValueError('Localhost only.')
+    r=request(url+'/health')
+    if not r.get('ok'): raise ValueError('MuseTalk not ready.')
+    return {'device':str(r.get('device','unknown'))[:80]}
+
+def neural_render(d):
+    base=d.get('base','http://127.0.0.1:8000'); url=endpoint(base)
+    if urlsplit(url).hostname not in LOCAL: raise ValueError('MuseTalk hanya boleh menggunakan endpoint localhost.')
+    def media(value,limit):
+        if not isinstance(value,str): raise ValueError('Media diperlukan.')
+        b=base64.b64decode(value,validate=True)
+        if not b or len(b)>limit: raise ValueError('Ukuran media neural melampaui batas.')
+        return b
+    video=d.get('video',''); audio=d.get('audio','')
+    vb=media(video,6*1024*1024); ab=media(audio,3*1024*1024)
+    if vb[4:8]!=b'ftyp' or ab[:4]!=b'RIFF': raise ValueError('Gunakan MP4 dan audio WAV.')
+    import hashlib
+    r=request(url+'/',{'video_b64':video,'audio_b64':audio,'avatar_key':hashlib.sha256(vb).hexdigest()[:32]})
+    clip=r['video_b64']; b=media(clip,8*1024*1024)
+    if b[4:8]!=b'ftyp': raise ValueError('MuseTalk tidak menghasilkan MP4.')
+    return {'video':clip}
+
 class Handler(BaseHTTPRequestHandler):
     def allowed(self):
         host=self.headers.get('Host','').split(':')[0]
@@ -159,17 +185,23 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.allowed(): return self.send(403,{'error':'Origin ditolak'})
         path=urlsplit(self.path).path
-        if path=='/api/session': return self.send(200,{'token':TOKEN,'version':'0.3.0'})
-        files={'/':'index.html','/overlay':'overlay.html','/app.js':'app.js','/style.css':'style.css','/overlay.js':'overlay.js','/avatar.js':'avatar.js','/video-avatar.js':'video-avatar.js','/portrait.webp':'portrait.webp'}
+        if path=='/api/session': return self.send(200,{'token':TOKEN,'version':'0.4.0'})
+        files={'/':'index.html','/overlay':'overlay.html','/app.js':'app.js','/style.css':'style.css','/overlay.js':'overlay.js','/avatar.js':'avatar.js','/video-avatar.js':'video-avatar.js','/portrait.webp':'portrait.webp','/live-avatar.js':'live-avatar.js','/live-relay.js':'live-relay.js','/video-library.js':'video-library.js','/vendor/livekit-client.umd.min.js':'vendor/livekit-client.umd.min.js'}
         if path not in files: return self.send(404,{'error':'Not found'})
-        p=ROOT/files[path]; self.send(200,p.read_bytes(),mimetypes.guess_type(p)[0] or 'text/plain')
+        p=ROOT/files[path]
+        if not p.is_file(): return self.send(404,{'error':'Optional dependency not installed'})
+        self.send(200,p.read_bytes(),mimetypes.guess_type(p)[0] or 'text/plain')
     def do_POST(self):
         if not self.allowed() or self.headers.get('X-Jarvis-Token')!=TOKEN: return self.send(403,{'error':'Origin/token ditolak'})
         try:
             n=int(self.headers.get('Content-Length','0'))
             if not 0<n<=MAX: return self.send(413,{'error':'Ukuran request tidak valid'})
             d=json.loads(self.rfile.read(n)); route=urlsplit(self.path).path
-            if route=='/api/avatar/start': out=avatar_start(d)
+            if route=='/api/live/start': out=LIVE.start(d)
+            elif route=='/api/live/stop': out=LIVE.stop(d)
+            elif route=='/api/neural/health': out=neural_health(d)
+            elif route=='/api/neural/render': out=neural_render(d)
+            elif route=='/api/avatar/start': out=avatar_start(d)
             elif route=='/api/avatar/status': out=avatar_status(d)
             elif route=='/api/chat': out=chat(d)
             elif route=='/api/stt': out=stt(d)
@@ -191,5 +223,8 @@ def main():
         import webbrowser; webbrowser.open(f'http://127.0.0.1:{a.port}')
     try: server.serve_forever()
     except KeyboardInterrupt: pass
-    finally: server.server_close()
+    finally:
+        server.server_close()
+        try: LIVE.stop({})
+        except Exception: print('LiveAvatar: stop gagal; periksa dashboard.')
 if __name__=='__main__': main()
