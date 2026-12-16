@@ -1,6 +1,6 @@
 """Jarvis local control server. Python 3.10+, standard library only."""
 import platform, subprocess, tempfile
-import argparse, base64, json, mimetypes, os, secrets, urllib.request, urllib.error
+import argparse, base64, json, mimetypes, os, secrets, urllib.request, urllib.error, re, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -103,6 +103,52 @@ def tts(d):
     if not (ct.startswith('audio/') or b[:4]==b'RIFF'): raise ValueError('Provider TTS tidak mengembalikan audio.')
     return {'audio':'data:'+('audio/wav' if b[:4]==b'RIFF' else ct)+';base64,'+base64.b64encode(b).decode()}
 
+# Cloud clip adapter. Explicit opt-in from control UI; no automatic retry of paid jobs.
+HEYGEN_JOBS = {}
+JOB_LOCK = threading.Lock()
+def heygen_request(path, key, payload=None):
+    if not isinstance(key,str) or not key.strip() or len(key)>512: raise ValueError('HeyGen API key diperlukan.')
+    headers={'X-Api-Key':key,'Accept':'application/json','Content-Type':'application/json'}
+    data=json.dumps(payload).encode() if payload is not None else None
+    try:
+        with OPENER.open(urllib.request.Request('https://api.heygen.com/v3/videos'+path,data=data,headers=headers),timeout=35) as r:
+            return json.loads(r.read(2*1024*1024))['data']
+    except urllib.error.HTTPError as e:
+        raise ValueError(f'HeyGen HTTP {e.code}. Periksa API key, voice, kuota dan akses.') from None
+    except (urllib.error.URLError,TimeoutError):
+        raise ValueError('HeyGen tidak dapat dijangkau. Jangan ulangi otomatis; periksa dashboard.') from None
+
+def avatar_start(d):
+    if d.get('consent') is not True: raise ValueError('Aktifkan izin pemrosesan cloud dan kredit.')
+    text=str(d.get('text','')).strip()[:1200]; voice=str(d.get('voice','')).strip()
+    if not text or not voice: raise ValueError('Teks dan HeyGen voice ID diperlukan.')
+    portrait=d.get('portrait','')
+    if portrait=='default':
+        img={'type':'base64','media_type':'image/jpeg','data':base64.b64encode((ROOT/'portrait-cloud.jpg').read_bytes()).decode()}
+    else:
+        if not isinstance(portrait,str) or not portrait.startswith('data:image/jpeg;base64,'): raise ValueError('Foto harus JPEG atau default.')
+        raw=base64.b64decode(portrait.split(',',1)[1],validate=True)
+        if len(raw)>3*1024*1024 or raw[:2]!=b'\xff\xd8': raise ValueError('Foto JPEG tidak valid.')
+        img={'type':'base64','media_type':'image/jpeg','data':base64.b64encode(raw).decode()}
+    payload={'type':'image','image':img,'script':text,'voice_id':voice,'resolution':'720p','aspect_ratio':'9:16','voice_settings':{'engine_settings':{'engine_type':'heygen_voice','model':'heygen-voice-1'}},'motion_prompt':'Friendly natural presenter, subtle head movement, natural blinking, steady camera.'}
+    r=heygen_request('',d.get('key',''),payload); job=r['video_id']
+    if not isinstance(job,str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,128}',job): raise ValueError('ID video tidak valid.')
+    with JOB_LOCK:
+        if len(HEYGEN_JOBS)>=100: HEYGEN_JOBS.pop(next(iter(HEYGEN_JOBS)))
+        HEYGEN_JOBS[job]=True
+    return {'id':job,'status':r.get('status','waiting')}
+
+def avatar_status(d):
+    job=d.get('id','')
+    if not isinstance(job,str) or job not in HEYGEN_JOBS: raise ValueError('Job tidak dikenal di sesi ini.')
+    r=heygen_request('/'+job,d.get('key','')); status=r.get('status','unknown'); out={'status':status}
+    if status=='completed':
+        url=r.get('video_url',''); parsed=urlsplit(url)
+        if parsed.scheme!='https' or not parsed.hostname or parsed.username or parsed.password: raise ValueError('URL video tidak valid.')
+        out['url']=url
+    if status in ('failed','cancelled'): out['error']='Render gagal atau dibatalkan. Periksa dashboard HeyGen.'
+    return out
+
 class Handler(BaseHTTPRequestHandler):
     def allowed(self):
         host=self.headers.get('Host','').split(':')[0]
@@ -113,8 +159,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.allowed(): return self.send(403,{'error':'Origin ditolak'})
         path=urlsplit(self.path).path
-        if path=='/api/session': return self.send(200,{'token':TOKEN,'version':'0.2.0'})
-        files={'/':'index.html','/overlay':'overlay.html','/app.js':'app.js','/style.css':'style.css','/overlay.js':'overlay.js','/avatar.js':'avatar.js','/portrait.webp':'portrait.webp'}
+        if path=='/api/session': return self.send(200,{'token':TOKEN,'version':'0.3.0'})
+        files={'/':'index.html','/overlay':'overlay.html','/app.js':'app.js','/style.css':'style.css','/overlay.js':'overlay.js','/avatar.js':'avatar.js','/video-avatar.js':'video-avatar.js','/portrait.webp':'portrait.webp'}
         if path not in files: return self.send(404,{'error':'Not found'})
         p=ROOT/files[path]; self.send(200,p.read_bytes(),mimetypes.guess_type(p)[0] or 'text/plain')
     def do_POST(self):
@@ -123,7 +169,9 @@ class Handler(BaseHTTPRequestHandler):
             n=int(self.headers.get('Content-Length','0'))
             if not 0<n<=MAX: return self.send(413,{'error':'Ukuran request tidak valid'})
             d=json.loads(self.rfile.read(n)); route=urlsplit(self.path).path
-            if route=='/api/chat': out=chat(d)
+            if route=='/api/avatar/start': out=avatar_start(d)
+            elif route=='/api/avatar/status': out=avatar_status(d)
+            elif route=='/api/chat': out=chat(d)
             elif route=='/api/stt': out=stt(d)
             elif route=='/api/tts': out=tts(d)
             elif route=='/api/models':

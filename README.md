@@ -1,3 +1,37 @@
+# JARVIS Digital Human v0.3 — M1 Video Studio
+
+**Upgrade v0.2: tiga mode avatar.** Aplikasi Python + browser lokal, bukan native `.app`. Tidak ada model neural/weights yang dibundel. Video HeyGen yang sudah dibuat tersedia di Video avatar milik pengguna (tidak dibundel).(login akun Anda). Video berdurasi sekitar 13 detik; file MP4 tidak dibundel karena transfer dari layanan tidak berhasil. Unduh video tersebut dari akun HeyGen lalu impor di Jarvis. Jangan membagikan ZIP ini karena memuat foto pribadi Anda.
+
+## Mulai cepat
+
+1. Ekstrak ZIP di MacBook M1. Instal Python 3.10+ jika belum ada; jalankan `Start-Jarvis.command` atau `python3 server.py` di Terminal. Buka `http://127.0.0.1:8765` (Chrome disarankan). Tutup v0.2 sebelum menjalankan v0.3.
+2. Live studio → Digital human → **Avatar engine**. Pilih salah satu mode di bawah. Foto Anda tersedia sejak awal; model AI dan suara lokal tetap bisa dikonfigurasi seperti versi sebelumnya.
+3. Open Broadcast output untuk jendela siaran 9:16. Gunakan window capture OBS / TikTok LIVE Studio jika didukung; browser dan profil yang sama. Output video sengaja muted supaya audio hanya keluar dari panel utama; capture audio panel utama secara terpisah (mis. BlackHole). Jangan gunakan OBS Browser Source terpisah karena BroadcastChannel tidak berbagi profil. Mulai/akhiri LIVE secara manual; uji video/audio dahulu. AI disclosure selalu ditampilkan di output.
+
+## Mode avatar
+
+| Mode | Cara menggunakan | Batasan |
+| --- | --- | --- |
+| Local photo | Test speaking avatar, gunakan macOS TTS/Ollama sesuai konfigurasi | Animasi mulut 2D berdasarkan amplitudo, bukan wajah neural |
+| Recorded MP4 | Download video HeyGen Anda, pilih Import avatar video, lalu Play clip | Putar rekaman sekali; bukan jawaban komentar. Ketika selesai kembali ke foto. Jawaban baru menggunakan TTS lokal biasa. |
+| HeyGen cloud clips | Masukkan API key dan voice ID, centang persetujuan cloud, lalu Test speaking avatar atau balas komentar secara manual | Setiap jawaban menghasilkan video baru; memerlukan internet, akses API dan kredit, tidak real-time. Audio mengikuti video, bukan TTS lokal. |
+
+Video impor MP4/WebM maksimum 150 MB disimpan sebagai blob lokal dalam memori browser; impor ulang setelah restart. Gunakan MP4 H.264 + AAC yang kompatibel dengan browser. Video cloud diputar lewat URL bertanda tangan yang diberikan HeyGen; URL ini tidak permanen. Panel broadcast mengikuti pemutaran panel utama dengan koreksi waktu, bukan streaming frame neural real-time. Video source bisa gagal jika codec, autoplay, akses CDN atau browser tidak mendukungnya. Tekan Play/Test lagi jika browser memerlukan interaksi; jangan ulangi job cloud tanpa memeriksa dashboard karena bisa menghabiskan kredit.
+
+## Cloud avatar: konfigurasi dan privasi
+
+- Gunakan API key milik sendiri dari HeyGen (https://developers.heygen.com/). Akses ChatGPT/HeyGen tidak otomatis memberi aplikasi lokal kredensial API. Key hanya di DOM/sesi dan request backend loopback; tidak disimpan ke localStorage, ZIP, atau diteruskan ke LLM. Voice ID bawaan adalah kandidat suara Indonesia yang digunakan untuk demo; ketersediaannya tergantung akun/API. Ganti dengan ID suara HeyGen yang didukung. Adapter mengirim engine `heygen_voice` dan model `heygen-voice-1`.
+- **Centang izin cloud hanya jika Anda setuju** foto yang dipilih dan jawaban teks dikirim ke HeyGen dan setiap respons menggunakan kredit sesuai paket API. Foto asli tetap lokal di mode foto dan video impor. Frame kamera tidak dikirim ke HeyGen oleh adapter; frame yang dianalisis dikirim ke provider LLM yang dipilih.
+- Adapter menggunakan `POST https://api.heygen.com/v3/videos` dengan foto base64 dan script, kemudian `GET /v3/videos/{id}` setiap 15 detik hingga selesai atau maksimum sekitar 10 menit. Tidak ada retry pembuatan otomatis. Auto voice reply dimatikan saat cloud mode untuk mencegah pemborosan kredit; pilih Reply with voice per komentar. Hasil yang gagal tidak otomatis dialihkan ke TTS, sehingga tidak ada audio ganda. Ganti engine secara manual setelah turn selesai.
+- Cancel local playback/wait atau Emergency stop menghentikan pemutaran dan polling lokal. Job cloud yang sudah diterima HeyGen **dapat tetap dirender dan menggunakan kredit**. Periksa dashboard HeyGen jika terjadi error/timeout, jangan langsung mengulang. Tombol stop tidak menghentikan LIVE TikTok.
+- Referensi kontrak API: https://github.com/heygen-com/skills-legacy/blob/master/skills/avatar-video/references/video-generation.md. API aktual belum diuji dengan key pengguna.
+
+## Pengujian v0.3
+
+`python3 -m unittest discover -s tests -v` — 14 test backend lulus (5 test baru cloud avatar, termasuk persetujuan, input foto, request payload, status, dan URL). Provider dimock, bukan permintaan berbayar. `node --check static/app.js`, `node --check static/video-avatar.js`, `node --check static/overlay.js` — lulus. Pengujian browser dengan Chromium Playwright terblokir kebijakan lingkungan (ERR_BLOCKED_BY_ADMINISTRATOR); pemutaran aktual, sinkronisasi window, MacBook M1, HeyGen REST, mikrofon, kamera, OBS dan TikTok belum terverifikasi end-to-end. Tidak ada klaim FPS, latensi rendah, atau kualitas neural lokal. Mode cloud adalah video per jawaban, bukan live avatar WebRTC. Model neural lokal dan streaming avatar real-time belum diimplementasikan. Untuk 8 GB gunakan mode ringan model teks dan nonaktifkan vision; untuk 16 GB coba model vision kecil sesuai kinerja perangkat.
+
+## Dokumentasi fitur dasar versi sebelumnya
+
 # JARVIS Digital Human — v0.2 (MacBook M1)
 
 ## Mulai cepat (Bahasa Indonesia)
@@ -27,7 +61,7 @@ Klik Connect chat di Jarvis dengan WebSocket default `ws://127.0.0.1:21213/`. Mo
 ## Pengujian dan batasan v0.2
 
 - Backend diuji pada Linux dengan provider dan macOS say/afconvert dimock. Bukan uji perangkat Mac fisik. JavaScript diperiksa dengan Node. Uji browser Chromium gagal karena URL lokal diblokir oleh lingkungan build. Kamera, audio sungguhan, animasi di browser, konektor LIVE eksternal dan output OBS/TikTok belum diuji end-to-end pada M1.
-- Foto asli tidak disertakan di riwayat Git ini. Foto avatar tidak dikirim ke provider AI; frame kamera dikirim ke provider yang Anda konfigurasi hanya saat analisis visual. Audio dan komentar dikirim ke provider sesuai pengaturan. Custom foto tinggal di memori browser.
+- Foto asli tidak disertakan di riwayat Git ini. Foto avatar tidak dikirim ke provider AI pada mode lokal; mode cloud v0.3 mengirim foto ke HeyGen sesuai izin. Frame kamera dikirim ke provider yang Anda konfigurasi hanya saat analisis visual. Audio dan komentar dikirim ke provider sesuai pengaturan. Custom foto tinggal di memori browser.
 - Belum ada native installer, model neural seperti MuseTalk/LiveTalking, voice cloning bawaan, full-duplex audio/video, analisis video kontinu, akses audio tamu LIVE, atau start LIVE otomatis. Mode avatar ringan dipilih karena RAM M1 belum diketahui. Custom TTS/STT server masih bisa digunakan dari konfigurasi lama.
 
 ## Dokumentasi fitur dasar (v0.1, beberapa bagian sudah digantikan oleh catatan v0.2 di atas)
