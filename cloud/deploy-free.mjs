@@ -52,6 +52,9 @@ if(process.env.LIVEAVATAR_API_KEY)bindings.push({type:"secret_text",name:"LIVEAV
 if(process.env.SIMLI_FREE_CONFIRMED==="yes"&&process.env.SIMLI_API_KEY&&process.env.SIMLI_FACE_ID){
   bindings.push({type:"secret_text",name:"SIMLI_API_KEY",text:process.env.SIMLI_API_KEY},{type:"plain_text",name:"SIMLI_FACE_ID",text:process.env.SIMLI_FACE_ID},{type:"plain_text",name:"SIMLI_FREE_CONFIRMED",text:"yes"});
 }
+if(process.env.GEMINI_FREE_CONFIRMED==="yes"&&process.env.GEMINI_API_KEY){
+  bindings.push({type:"secret_text",name:"GEMINI_API_KEY",text:process.env.GEMINI_API_KEY},{type:"plain_text",name:"GEMINI_FREE_CONFIRMED",text:"yes"});
+}
 const form=new FormData();
 form.append("metadata",new Blob([JSON.stringify({main_module:"worker.mjs",compatibility_date:"2026-12-16",bindings,observability:{enabled:false}})],{type:"application/json"}));
 for(const name of ["worker.mjs","ui.mjs"]){
