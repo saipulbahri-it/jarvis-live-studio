@@ -1,3 +1,37 @@
+# JARVIS Digital Human — v0.2 (MacBook M1)
+
+## Mulai cepat (Bahasa Indonesia)
+
+1. Ekstrak ZIP. Instal Python 3.10+ jika belum ada (https://www.python.org/downloads/macos/). Gunakan Chrome versi Mac Apple Silicon. Tidak perlu CUDA, pip atau model avatar tambahan untuk mode foto ringan.
+2. Klik `Start-Jarvis.command` atau dari Terminal buka folder hasil ekstrak dan jalankan `python3 server.py`. Buka http://127.0.0.1:8765. Jika launcher tidak dapat dieksekusi, gunakan Terminal; tidak perlu mematikan Gatekeeper.
+3. Di Configuration pilih Voice synthesis → macOS local voice (say). Di Terminal jalankan `say -v '?'` untuk daftar nama suara terinstal. Pilih suara bahasa Indonesia jika tersedia (misalnya Damayanti jika terdaftar), masukkan nama tepat pada Voice name. Jika perlu unduh suara dari pengaturan Accessibility macOS. Klik Save settings.
+4. Live studio → Test speaking avatar. Tes ini tidak memerlukan LLM atau TikTok. Aset demo non-pribadi tersedia sebagai `static/portrait.webp`; unggah foto milik Anda sendiri melalui UI. Gunakan slider Mouth X/Y/width untuk menyesuaikan. Foto baru hanya disimpan dalam sesi browser; pemuatan foto baru menonaktifkan kedipan kalibrasi bawaan. Avatar berupa deformasi foto 2D, bukan model 3D atau neural human video. Mulut mengikuti amplitudo audio (browser TTS menggunakan animasi perkiraan), bukan fonem/viseme akurat. Kedipan dan gerak bingkai bersifat simulasi. Tidak ada gerakan tangan independen.
+5. Untuk percakapan, instal Ollama (https://ollama.com/download/mac). Pada M1 8 GB gunakan model teks kecil seperti `ollama pull gemma3:1b`, isi model ID, nonaktifkan Include camera dan Periodic vision. Untuk vision coba `ollama pull gemma3:4b` terutama jika RAM 16 GB; performa belum diukur. Pilih model, Check connection, Save settings. Perlu ruang RAM untuk browser dan aplikasi siaran juga. Jangan jalankan model besar jika sistem mulai swap berat.
+6. Open Broadcast output untuk jendela 9:16 (canvas internal 540×960). Pilih window capture di TikTok LIVE Studio atau OBS jika tersedia. Buka output di browser dan profil yang sama, bukan OBS Browser Source. Pertahankan panel utama terbuka. Avatar dan kamera input berbeda; kamera tidak dikirim ke output ketika mode avatar aktif. Gunakan macOS Screen Recording permission, capture window, dan audio application capture atau BlackHole sesuai dukungan. Tes audio/video sebelum LIVE. Mulai/akhiri LIVE dari TikTok sendiri. Emergency stop hanya menghentikan kontrol lokal dan mengosongkan output avatar, bukan siaran TikTok.
+
+## Komentar LIVE di Mac (opsional)
+
+TikFinity desktop Event API hanya tersedia di Windows menurut dokumentasi TikFinity. Pada Mac ada bridge opsional `chat_bridge.py` memakai pustaka pihak ketiga TikTokLive yang tidak resmi. Gunakan hanya untuk LIVE Anda sendiri, jika diizinkan oleh kebijakan dan akses platform. Dapat gagal karena perubahan layanan, keterbatasan region atau kebutuhan akses eksternal. Tidak ada pengambilan password, cookie, token login, atau bypass. Bridge tidak memulai LIVE dan tidak mengirim komentar ke TikTok. Untuk cara tanpa bridge, pilih Add real comment manually dan salin komentar dari LIVE Studio.
+
+Di Terminal kedua pada folder aplikasi:
+
+```sh
+python3 -m venv .venv-chat
+source .venv-chat/bin/activate
+python -m pip install -r requirements-chat.txt
+python chat_bridge.py --demo
+```
+
+Klik Connect chat di Jarvis dengan WebSocket default `ws://127.0.0.1:21213/`. Mode demo mengirim komentar berlabel SIMULATION. Untuk mencoba LIVE sendiri, hentikan demo (Ctrl+C), lalu `python chat_bridge.py username_anda` (tanpa spasi); sambungkan ulang bila perlu. TikTokLive dapat menggunakan layanan penandatanganan eksternal; tinjau kebijakan dan lisensinya. Tidak perlu memberi data login. Tunggu status `connected` dari bridge, bukan sekadar `Bridge connected`. Ctrl+C menghentikan konektor, tidak mengakhiri LIVE. Tidak ada reconnect otomatis. Bridge hanya menerima origin browser localhost port 8765. Aktifkan auto-reply hanya setelah uji manual dan dengan pengawasan manusia. Patuhi kebijakan LIVE dan disclosure AI, termasuk larangan khusus TikTok Shop apabila berlaku.
+
+## Pengujian dan batasan v0.2
+
+- Backend diuji pada Linux dengan provider dan macOS say/afconvert dimock. Bukan uji perangkat Mac fisik. JavaScript diperiksa dengan Node. Uji browser Chromium gagal karena URL lokal diblokir oleh lingkungan build. Kamera, audio sungguhan, animasi di browser, konektor LIVE eksternal dan output OBS/TikTok belum diuji end-to-end pada M1.
+- Foto asli tidak disertakan di riwayat Git ini. Foto avatar tidak dikirim ke provider AI; frame kamera dikirim ke provider yang Anda konfigurasi hanya saat analisis visual. Audio dan komentar dikirim ke provider sesuai pengaturan. Custom foto tinggal di memori browser.
+- Belum ada native installer, model neural seperti MuseTalk/LiveTalking, voice cloning bawaan, full-duplex audio/video, analisis video kontinu, akses audio tamu LIVE, atau start LIVE otomatis. Mode avatar ringan dipilih karena RAM M1 belum diketahui. Custom TTS/STT server masih bisa digunakan dari konfigurasi lama.
+
+## Dokumentasi fitur dasar (v0.1, beberapa bagian sudah digantikan oleh catatan v0.2 di atas)
+
 # JARVIS Live Studio — v0.1.0
 
 Local-first desktop companion (Python local server + browser UI), not a packaged native executable. Windows, macOS and Linux are intended targets; actual platform compatibility must be tested. No subscription is required by Jarvis itself. AI engines and TikTok/OBS are separate installations.
@@ -34,7 +68,7 @@ Local-first desktop companion (Python local server + browser UI), not a packaged
 
 ## Tests and known limits
 
-`python -m unittest discover -s tests -v` runs backend tests (provider payloads mocked). `node --check static/app.js` checks JS syntax. `node --check static/overlay.js` checks overlay JS. A Chromium end-to-end run was attempted in the build environment but local URLs were blocked by administrator policy, so browser UI/camera/audio were NOT verified end-to-end. Real provider/model inference, real microphone, real TikTok and OBS are not verified. No executable installer, model weights, native Gemini Live, true full-duplex, avatar rendering, persistent memory, guest audio, automatic broadcast initiation, or independent content moderation engine is included. The app is a development MVP, not production-ready. API keys are session-only, settings saved in browser localStorage, and history/comments held in browser memory. An external API call can send frames/text/audio to that provider. Do not configure untrusted endpoints.
+`python -m unittest discover -s tests -v` runs backend tests (provider payloads mocked). `node --check static/app.js` checks JS syntax. `node --check static/overlay.js` checks overlay JS. A Chromium end-to-end run was attempted in the build environment but local URLs were blocked by administrator policy, so browser UI/camera/audio were NOT verified end-to-end. Real provider/model inference, real microphone, real TikTok and OBS are not verified. No executable installer, model weights, native Gemini Live, true full-duplex, neural avatar rendering, persistent memory, guest audio, automatic broadcast initiation, or independent content moderation engine is included. The app is a development MVP, not production-ready. API keys are session-only, settings saved in browser localStorage, and history/comments held in browser memory. An external API call can send frames/text/audio to that provider. Do not configure untrusted endpoints.
 
 ## Structure
 

@@ -1,4 +1,5 @@
 """Jarvis local control server. Python 3.10+, standard library only."""
+import platform, subprocess, tempfile
 import argparse, base64, json, mimetypes, os, secrets, urllib.request, urllib.error
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -80,7 +81,20 @@ def stt(d):
 
 def tts(d):
     cfg=d['config']; text=str(d['text'])[:3000]; voice=cfg.get('ttsVoice','').strip(); speed=max(0.5,min(2,float(cfg.get('rate',1))))
-    if cfg.get('tts')=='piper':
+    if cfg.get('tts')=='macos':
+        if platform.system()!='Darwin': raise ValueError('macOS voice hanya tersedia di Mac.')
+        with tempfile.TemporaryDirectory() as tmp:
+            source=Path(tmp)/'input.txt'; source.write_text(text,encoding='utf-8')
+            aiff=Path(tmp)/'voice.aiff'; wav=Path(tmp)/'voice.wav'
+            cmd=['/usr/bin/say','-r',str(round(175*speed)),'-o',str(aiff),'-f',str(source)]
+            if voice: cmd[1:1]=['-v',voice]
+            try:
+                subprocess.run(cmd,check=True,timeout=60,capture_output=True)
+                subprocess.run(['/usr/bin/afconvert','-f','WAVE','-d','LEI16',str(aiff),str(wav)],check=True,timeout=30,capture_output=True)
+            except (subprocess.SubprocessError,OSError): raise ValueError('macOS voice gagal. Periksa say -v "?" dan nama suara.') from None
+            if wav.stat().st_size>MAX: raise ValueError('Audio terlalu besar.')
+            b,ct=wav.read_bytes(),'audio/wav'
+    elif cfg.get('tts')=='piper':
         payload={'text':text,'length_scale':1/speed}
         if voice: payload['voice']=voice
         b,ct=request(endpoint(cfg['ttsBase']),payload,raw=True)
@@ -99,8 +113,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.allowed(): return self.send(403,{'error':'Origin ditolak'})
         path=urlsplit(self.path).path
-        if path=='/api/session': return self.send(200,{'token':TOKEN,'version':'0.1.0'})
-        files={'/':'index.html','/overlay':'overlay.html','/app.js':'app.js','/style.css':'style.css','/overlay.js':'overlay.js'}
+        if path=='/api/session': return self.send(200,{'token':TOKEN,'version':'0.2.0'})
+        files={'/':'index.html','/overlay':'overlay.html','/app.js':'app.js','/style.css':'style.css','/overlay.js':'overlay.js','/avatar.js':'avatar.js','/portrait.webp':'portrait.webp'}
         if path not in files: return self.send(404,{'error':'Not found'})
         p=ROOT/files[path]; self.send(200,p.read_bytes(),mimetypes.guess_type(p)[0] or 'text/plain')
     def do_POST(self):

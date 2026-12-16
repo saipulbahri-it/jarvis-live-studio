@@ -24,6 +24,19 @@ class TestAPI(unittest.TestCase):
         with patch.object(server,'request',return_value=(b'RIFFabc','audio/wav')) as mock:
             out=server.tts({'config':{'tts':'piper','ttsBase':'http://localhost:5000','ttsVoice':'custom','rate':1.25},'text':'halo'})
             self.assertTrue(out['audio'].startswith('data:audio/wav'));self.assertEqual(mock.call_args.args[1]['voice'],'custom'); self.assertEqual(mock.call_args.args[1]['length_scale'],.8)
+    def test_mac_voice_adapter(self):
+        def fake_run(cmd,**kwargs):
+            if cmd[0].endswith('/afconvert'): Path(cmd[-1]).write_bytes(b'RIFFmock')
+            else:
+                self.assertEqual(Path(cmd[cmd.index('-f')+1]).read_text(),'halo')
+                self.assertIn('Damayanti',cmd)
+        with patch.object(server.platform,'system',return_value='Darwin'),patch.object(server.subprocess,'run',side_effect=fake_run) as run:
+            r=server.tts({'config':{'tts':'macos','ttsVoice':'Damayanti'},'text':'halo'})
+            self.assertEqual(run.call_count,2)
+            self.assertEqual(base64.b64decode(r['audio'].split(',')[1]),b'RIFFmock')
+    def test_mac_voice_on_other_os(self):
+        with patch.object(server.platform,'system',return_value='Linux'):
+            with self.assertRaises(ValueError): server.tts({'config':{'tts':'macos'},'text':'halo'})
     def test_http_roundtrip(self):
         class Mock(server.BaseHTTPRequestHandler):
             def do_POST(self):
