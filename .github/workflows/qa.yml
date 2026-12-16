@@ -44,6 +44,9 @@ jobs:
         run: |
           find static -name '*.js' -exec node --check {} \;
           node tests/test_lite_protocol.cjs
+          node --check cloud/worker.mjs
+          node --check cloud/ui.mjs
+          node --test cloud/test.mjs
       - name: Actual macOS ARM64 TTS
         if: runner.os == 'macOS'
         run: |
