@@ -1,0 +1,17 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "JARVIS: Private demo",
+      "type": "shell",
+      "command": "python3 codespace_preview.py",
+      "problemMatcher": []
+    },
+    {
+      "label": "JARVIS: Backend tests",
+      "type": "shell",
+      "command": "python3 -m unittest discover -s tests -v",
+      "problemMatcher": []
+    }
+  ]
+}

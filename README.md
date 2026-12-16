@@ -1,5 +1,9 @@
 # JARVIS 0.4.1 — LiveAvatar LITE Free/Sandbox update (M1)
 
+[![JARVIS QA](https://github.com/saipulbahri-it/jarvis-live-studio/actions/workflows/qa.yml/badge.svg)](https://github.com/saipulbahri-it/jarvis-live-studio/actions/workflows/qa.yml)
+
+**Pengujian gratis:** [Codespaces private demo dan GitHub Actions](docs/QA.md). Preview cloud hanya simulasi; aplikasi lokal tidak berubah.
+
 ## Uji gratis: mulai di sini
 
 Periksa paket, saldo kredit, dan API key di dashboard akun masing-masing. Dashboard tidak memiliki konsol Sandbox LITE. Mode Sandbox API menggunakan Wayne (`dd73ea75-1218-4ef3-92ce-606d5f7fbc0a`), durasi sekitar satu menit dan tidak mengurangi kredit menurut dokumentasi. Mode reguler Free memiliki maksimum dua menit, satu sesi bersamaan, watermark, biaya LITE 1 kredit/menit dari kuota. Jangan membeli atau upgrade untuk tes ini.

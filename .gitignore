@@ -18,3 +18,7 @@ private/
 *.wav
 *.aiff
 *.mp3
+
+# QA artifacts
+qa-artifacts/
+dist/
