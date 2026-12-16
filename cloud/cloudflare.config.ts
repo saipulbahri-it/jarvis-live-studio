@@ -9,10 +9,6 @@ export default defineConfig({
     env: {
       AI: bindings.ai(),
       DB: bindings.d1({id: "0c17972d-5731-4035-8ec0-8a0b09a1d8a7"}),
-      JARVIS_ACCESS_TOKEN: bindings.secret(),
-      GEMINI_API_KEY: bindings.secret(),
-      LIVEAVATAR_API_KEY: bindings.secret(),
-      SIMLI_API_KEY: bindings.secret(),
     },
     observability: {enabled: false},
   }
