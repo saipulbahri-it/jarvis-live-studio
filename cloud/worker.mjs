@@ -1,5 +1,6 @@
 import {HTML, APP} from "./ui.mjs";
-export const VERSION="0.5.0-cloud-rc1";
+import {MANIFEST,SERVICE_WORKER,iconPNG} from "./pwa.mjs";
+export const VERSION="0.5.1-cloud-pwa";
 export const MODEL="@cf/qwen/qwen3.8-27b";
 export const GEMINI_MODEL="gemini-3.5-flash-lite";
 const HEADERS={"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","X-Frame-Options":"DENY","Permissions-Policy":"camera=(self), microphone=(self)","Content-Security-Policy":"default-src 'self'; script-src 'self' https://esm.sh; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' https: wss:; worker-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"};
@@ -56,6 +57,12 @@ export default {async fetch(req,env){
   const u=new URL(req.url),p=u.pathname;
   if(req.method==="GET"&&p==="/")return out(HTML,200,"text/html; charset=utf-8");
   if(req.method==="GET"&&p==="/app.js")return out(APP,200,"text/javascript; charset=utf-8");
+  if(req.method==="GET"&&p==="/manifest.webmanifest")return out(MANIFEST,200,"application/manifest+json; charset=utf-8");
+  if(req.method==="GET"&&p==="/sw.js")return new Response(SERVICE_WORKER,{headers:{...HEADERS,"Content-Type":"text/javascript; charset=utf-8","Service-Worker-Allowed":"/"}});
+  if(req.method==="GET"&&["/icon-192.png","/icon-512.png","/icon-maskable.png","/apple-touch-icon.png"].includes(p)){
+    const n=p==="/apple-touch-icon.png"?180:p==="/icon-192.png"?192:512;
+    return new Response(await iconPNG(n),{headers:{...HEADERS,"Content-Type":"image/png","Cache-Control":"public, max-age=86400"}});
+  }
   if(req.method==="GET"&&p==="/health")return out({version:VERSION,mode:"demo-safe",status:"ok"});
   if(!p.startsWith("/api/"))return fail("Not found",404);
   if(req.method!=="POST")return fail("POST required",405);
