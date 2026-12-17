@@ -33,3 +33,21 @@ test("Gemini upstream error does not auto-retry",async()=>{
  let calls=0;await assert.rejects(()=>geminiChat([{role:"user",content:"hello"}],"mock-key",async()=>{calls++;return new Response("",{status:429})}),/Gemini HTTP 429/);
  assert.equal(calls,1);
 });
+
+test("PWA manifest and icons",async()=>{
+ const root="https://jarvis.test";
+ const get=path=>worker.fetch(new Request(root+path),{});
+ const m=await(await get("/manifest.webmanifest")).json();
+ assert.equal(m.display,"standalone");assert.equal(m.scope,"/");assert.equal(m.start_url,"/");
+ for(const [p,n] of [["/icon-192.png",192],["/icon-512.png",512],["/icon-maskable.png",512],["/apple-touch-icon.png",180]]){
+  const res=await get(p);assert.equal(res.headers.get("Content-Type"),"image/png");
+  const b=new Uint8Array(await res.arrayBuffer());assert.deepEqual([...b.slice(0,8)],[137,80,78,71,13,10,26,10]);
+  assert.equal(new DataView(b.buffer).getUint32(16),n);assert.equal(new DataView(b.buffer).getUint32(20),n);
+ }
+ const home=await(await get("/")).text();assert.match(home,/rel="manifest"/);assert.match(home,/apple-touch-icon/);
+});
+test("service worker static-only policy",async()=>{
+ const r=await worker.fetch(new Request("https://jarvis.test/sw.js"),{});
+ assert.equal(r.headers.get("Service-Worker-Allowed"),"/");
+ const s=await r.text();assert.match(s,/r.method!=="GET"/);assert.match(s,/r.headers.has\("Authorization"\)/);assert.match(s,/SHELL.includes\(u.pathname\)/);assert.doesNotMatch(s,/\/api\//);
+});
