@@ -57,7 +57,7 @@ if(process.env.GEMINI_FREE_CONFIRMED==="yes"&&process.env.GEMINI_API_KEY){
 }
 const form=new FormData();
 form.append("metadata",new Blob([JSON.stringify({main_module:"worker.mjs",compatibility_date:"2026-12-16",bindings,observability:{enabled:false}})],{type:"application/json"}));
-for(const name of ["worker.mjs","ui.mjs"]){
+for(const name of ["worker.mjs","ui.mjs","pwa.mjs"]){
   const bytes=await readFile(fileURLToPath(new URL("./"+name,import.meta.url)));
   form.append(name,new Blob([bytes],{type:"application/javascript+module"}),name);
 }
